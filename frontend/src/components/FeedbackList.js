@@ -5,17 +5,15 @@ import './FeedbackList.css';
 const FeedbackList = ({ refreshTrigger }) => {
   const [feedbacks, setFeedbacks] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
 
   const fetchFeedbacks = async () => {
     try {
       setLoading(true);
-      setError('');
       const data = await getAllFeedback();
       setFeedbacks(data);
     } catch (error) {
-      console.error('Error fetching feedbacks:', error);
-      setError('Failed to load feedback. Please try again.');
+      console.error("Error fetching feedbacks:", error);
+      setFeedbacks([]);
     } finally {
       setLoading(false);
     }
@@ -31,7 +29,6 @@ const FeedbackList = ({ refreshTrigger }) => {
         await deleteFeedback(id);
         setFeedbacks(feedbacks.filter(f => f.id !== id));
       } catch (error) {
-        console.error('Error deleting feedback:', error);
         alert('Failed to delete feedback. Please try again.');
       }
     }
@@ -50,14 +47,18 @@ const FeedbackList = ({ refreshTrigger }) => {
   };
 
   const formatDate = (dateString) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
+    try {
+      const date = new Date(dateString);
+      return date.toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    } catch (error) {
+      return 'Invalid date';
+    }
   };
 
   if (loading) {
@@ -69,22 +70,14 @@ const FeedbackList = ({ refreshTrigger }) => {
     );
   }
 
-  if (error) {
-    return (
-      <div className="feedback-list-error">
-        <p>{error}</p>
-        <button onClick={fetchFeedbacks} className="retry-button">
-          Try Again
-        </button>
-      </div>
-    );
-  }
-
   return (
     <div className="feedback-list-container">
       <div className="feedback-header">
         <h1>All Feedback</h1>
-        <p className="subtitle">View and manage all submitted feedback</p>
+        <p className="subtitle">View and manage all submitted feedback ({feedbacks.length} entries)</p>
+        <button onClick={fetchFeedbacks} className="refresh-button" title="Refresh list">
+          Refresh
+        </button>
       </div>
 
       <div className="divider"></div>
@@ -103,17 +96,39 @@ const FeedbackList = ({ refreshTrigger }) => {
                   <h3 className="student-name">{feedback.studentName}</h3>
                   <span className="course-code">{feedback.courseCode}</span>
                 </div>
-                <button
-                  onClick={() => handleDelete(feedback.id)}
-                  className="delete-button"
-                  title="Delete feedback"
-                >
-                  Delete
-                </button>
+                <div className="card-actions">
+                  <span className="feedback-id">ID: {feedback.id}</span>
+                  <button
+                    onClick={() => handleDelete(feedback.id)}
+                    className="delete-button"
+                    title="Delete feedback"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
               
-              <div className="rating-section">
-                <StarRating rating={feedback.rating} />
+              <div className="rating-overview">
+                <div className="overall-rating">
+                  <span className="rating-label">Overall Rating:</span>
+                  <StarRating rating={feedback.rating} />
+                  <span className="rating-score">({feedback.rating}/5)</span>
+                </div>
+              </div>
+
+              <div className="category-scores">
+                <div className="category-score">
+                  <span className="category-label">Engagement:</span>
+                  <span className="category-value">{feedback.engagement}/5</span>
+                </div>
+                <div className="category-score">
+                  <span className="category-label">Resources:</span>
+                  <span className="category-value">{feedback.resources}/5</span>
+                </div>
+                <div className="category-score">
+                  <span className="category-label">Satisfaction:</span>
+                  <span className="category-value">{feedback.satisfaction}/5</span>
+                </div>
               </div>
 
               <div className="comments-section">

@@ -48,7 +48,7 @@ function App() {
         </main>
 
         <footer className="footer">
-          <p>&copy; 2024 Student Feedback System | LUCT</p>
+          <p>&copy; 2024 Student Feedback System | LUCT </p>
         </footer>
       </div>
     </Router>

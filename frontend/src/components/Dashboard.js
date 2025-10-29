@@ -32,7 +32,7 @@ const Dashboard = () => {
 
         setStats({
           totalFeedback: total,
-          averageRating: avgRating,
+          averageRating: Number(avgRating.toFixed(1)),
           totalCourses: courses,
           recentFeedback: recent,
         });
@@ -80,7 +80,7 @@ const Dashboard = () => {
     },
     {
       label: "Average Rating",
-      value: stats.averageRating.toFixed(1),
+      value: stats.averageRating,
       color: "#f39c12"
     },
     {
@@ -112,7 +112,7 @@ const Dashboard = () => {
       </div>
       
       <div className="circular-stats-grid">
-        {statCards.map((stat, index) => (
+        {statCards.map((stat) => (
           <CircularStat
             key={stat.label}
             value={stat.value}

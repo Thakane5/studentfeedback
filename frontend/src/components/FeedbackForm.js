@@ -11,7 +11,7 @@ const FeedbackForm = ({ onFeedbackAdded }) => {
     resources: 0,
     satisfaction: 0
   });
-  const [errors, setErrors] = useState({});
+  
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState('');
 
@@ -21,13 +21,6 @@ const FeedbackForm = ({ onFeedbackAdded }) => {
       ...prev,
       [name]: value
     }));
-    
-    if (errors[name]) {
-      setErrors(prev => ({
-        ...prev,
-        [name]: ''
-      }));
-    }
   };
 
   const handleRatingChange = (category, rating) => {
@@ -35,76 +28,33 @@ const FeedbackForm = ({ onFeedbackAdded }) => {
       ...prev,
       [category]: rating
     }));
-    
-    if (errors[category]) {
-      setErrors(prev => ({
-        ...prev,
-        [category]: ''
-      }));
-    }
-  };
-
-  const validateForm = () => {
-    const newErrors = {};
-
-    if (!formData.studentName.trim()) {
-      newErrors.studentName = "Student name is required";
-    } else if (formData.studentName.length < 2) {
-      newErrors.studentName = "Name must be at least 2 characters";
-    }
-
-    if (!formData.courseCode.trim()) {
-      newErrors.courseCode = "Course code is required";
-    } else if (formData.courseCode.length < 2) {
-      newErrors.courseCode = "Course code must be at least 2 characters";
-    }
-
-    if (!formData.comments.trim()) {
-      newErrors.comments = "Comments are required";
-    } else if (formData.comments.length < 10) {
-      newErrors.comments = "Comments must be at least 10 characters";
-    }
-
-    if (formData.engagement < 1) {
-      newErrors.engagement = "Please rate course engagement";
-    }
-
-    if (formData.resources < 1) {
-      newErrors.resources = "Please rate learning resources";
-    }
-
-    if (formData.satisfaction < 1) {
-      newErrors.satisfaction = "Please rate overall satisfaction";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    if (!validateForm()) {
-      return;
-    }
-
     setIsSubmitting(true);
+    setSuccessMessage('Submitting your feedback...');
     
     try {
-      // Calculate average rating from all categories
-      const averageRating = (formData.engagement + formData.resources + formData.satisfaction) / 3;
-      
-      await addFeedback({
-        studentName: formData.studentName.trim(),
-        courseCode: formData.courseCode.trim(),
-        comments: formData.comments.trim(),
-        rating: Math.round(averageRating),
-        engagement: formData.engagement,
-        resources: formData.resources,
-        satisfaction: formData.satisfaction
-      });
+      // Prepare data with defaults for any missing values
+      const submissionData = {
+        studentName: formData.studentName?.trim() || 'Anonymous Student',
+        courseCode: formData.courseCode?.trim() || 'GENERAL',
+        comments: formData.comments?.trim() || 'No comments provided',
+        engagement: formData.engagement || 3,
+        resources: formData.resources || 3,
+        satisfaction: formData.satisfaction || 3,
+        rating: Math.round(((formData.engagement || 3) + (formData.resources || 3) + (formData.satisfaction || 3)) / 3)
+      };
 
-      setSuccessMessage('Feedback submitted successfully!');
+      console.log('Submitting data:', submissionData);
+      
+      await addFeedback(submissionData);
+      
+      setSuccessMessage('Feedback submitted successfully! Thank you for your feedback.');
+      
+      // Reset form
       setFormData({
         studentName: '',
         courseCode: '',
@@ -113,28 +63,32 @@ const FeedbackForm = ({ onFeedbackAdded }) => {
         resources: 0,
         satisfaction: 0
       });
-      setErrors({});
 
+      // Call parent callback to refresh lists
       if (onFeedbackAdded) {
         onFeedbackAdded();
       }
 
-      setTimeout(() => setSuccessMessage(''), 3000);
+      // Clear success message after 5 seconds
+      setTimeout(() => {
+        setSuccessMessage('');
+      }, 5000);
+      
     } catch (error) {
-      console.error('Error submitting feedback:', error);
-      setErrors({ submit: error.message || 'Failed to submit feedback. Please try again.' });
+      console.error('Form submission error:', error);
+      setSuccessMessage('Error submitting feedback. Please try again.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const RatingCategory = ({ title, value, onChange, error }) => {
+  const RatingCategory = ({ title, value, onChange }) => {
     return (
       <div className="rating-category">
         <div className="category-header">
           <label className="category-label">{title}</label>
           <div className="rating-display">
-            <span className="rating-number">{value}</span>
+            <span className="rating-number">{value || 0}</span>
             <span className="rating-slash">/5</span>
           </div>
         </div>
@@ -143,15 +97,14 @@ const FeedbackForm = ({ onFeedbackAdded }) => {
             <button
               key={star}
               type="button"
-              className={`star-btn ${star <= value ? 'active' : ''}`}
+              className={`star-btn ${star <= (value || 0) ? 'active' : ''}`}
               onClick={() => onChange(star)}
+              disabled={isSubmitting}
             >
-              <span className="star-icon">★</span>
-              <span className="star-number">{star}</span>
+              <span className="star-text">{star}</span>
             </button>
           ))}
         </div>
-        {error && <div className="category-error">{error}</div>}
       </div>
     );
   };
@@ -165,89 +118,83 @@ const FeedbackForm = ({ onFeedbackAdded }) => {
 
       <div className="form-card">
         {successMessage && (
-          <div className="success-message">
+          <div className={`success-message ${successMessage.includes('successfully') ? 'success' : 'error'}`}>
             {successMessage}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="feedback-form">
           <div className="form-group">
-            <label htmlFor="studentName" className="form-label">Student Name *</label>
+            <label htmlFor="studentName" className="form-label">
+              Student Name (Optional)
+            </label>
             <input
               type="text"
               id="studentName"
               name="studentName"
               value={formData.studentName}
               onChange={handleChange}
-              className={`form-input ${errors.studentName ? 'error' : ''}`}
-              placeholder="Enter your full name"
+              className="form-input"
+              placeholder="Enter your name"
+              disabled={isSubmitting}
             />
-            {errors.studentName && (
-              <div className="error-message">{errors.studentName}</div>
-            )}
           </div>
 
           <div className="form-group">
-            <label htmlFor="courseCode" className="form-label">Course Code *</label>
+            <label htmlFor="courseCode" className="form-label">
+              Course Code (Optional)
+            </label>
             <input
               type="text"
               id="courseCode"
               name="courseCode"
               value={formData.courseCode}
               onChange={handleChange}
-              className={`form-input ${errors.courseCode ? 'error' : ''}`}
-              placeholder="e.g., BIWA2110"
+              className="form-input"
+              placeholder="e.g., CS101, MATH202"
+              disabled={isSubmitting}
             />
-            {errors.courseCode && (
-              <div className="error-message">{errors.courseCode}</div>
-            )}
           </div>
 
-          {/* Ratings Section */}
           <div className="rating-section">
-            <h3 className="rating-section-title">Course Ratings (1-5)</h3>
+            <h3 className="rating-section-title">
+              Course Ratings (1-5) - Select any or none
+            </h3>
             
             <RatingCategory
-              title="How engaging is this course"
+              title="Course Engagement"
               value={formData.engagement}
               onChange={(rating) => handleRatingChange('engagement', rating)}
-              error={errors.engagement}
             />
 
             <RatingCategory
-              title="Learning Resources & Support"
+              title="Learning Resources"
               value={formData.resources}
               onChange={(rating) => handleRatingChange('resources', rating)}
-              error={errors.resources}
             />
 
             <RatingCategory
               title="Overall Satisfaction"
               value={formData.satisfaction}
               onChange={(rating) => handleRatingChange('satisfaction', rating)}
-              error={errors.satisfaction}
             />
           </div>
 
           <div className="form-group">
-            <label htmlFor="comments" className="form-label">Additional Comments *</label>
+            <label htmlFor="comments" className="form-label">
+              Additional Comments (Optional)
+            </label>
             <textarea
               id="comments"
               name="comments"
               value={formData.comments}
               onChange={handleChange}
-              className={`form-textarea ${errors.comments ? 'error' : ''}`}
-              placeholder="Share your detailed feedback about the course..."
-              rows="5"
+              className="form-textarea"
+              placeholder="Share your thoughts about the course..."
+              rows="4"
+              disabled={isSubmitting}
             />
-            {errors.comments && (
-              <div className="error-message">{errors.comments}</div>
-            )}
           </div>
-
-          {errors.submit && (
-            <div className="error-message submit-error">{errors.submit}</div>
-          )}
 
           <button
             type="submit"
@@ -256,6 +203,7 @@ const FeedbackForm = ({ onFeedbackAdded }) => {
           >
             {isSubmitting ? 'Submitting...' : 'Submit Feedback'}
           </button>
+
         </form>
       </div>
     </div>
